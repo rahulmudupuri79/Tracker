@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Tracker Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #121824; color: #e9ecef; }
+        .card { background-color: #1e2532; border: 1px solid #2d3748; color: #e9ecef; }
+        .table { color: #e9ecef; }
+        .table-hover tbody tr:hover { background-color: #2a3447; color: #ffffff; }
+        .form-control, .form-select { background-color: #121824; border-color: #2d3748; color: #e9ecef; }
+        .form-control:focus, .form-select:focus { background-color: #121824; border-color: #3b82f6; color: #e9ecef; box-shadow: none; }
+        .table-light { background-color: #161d2b !important; color: #94a3b8; border-bottom: 1px solid #2d3748; }
+        .modal-content { background-color: #1e2532; color: #e9ecef; border: 1px solid #2d3748; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <!-- Header Section -->
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
+            <div>
+                <h1 class="fw-bold text-white m-0"><i class="fa-solid fa-briefcase text-primary me-2"></i> Job Tracker Pro</h1>
+                <p class="text-secondary m-0 small">Advanced infrastructure & application pipeline tracker</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#resumeModal">
+                    <i class="fa-solid fa-file-pdf me-1"></i> Manage Master Resumes
+                </button>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Filter Bar Card -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-body">
+                <form method="GET" action="/" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary">Company Name</label>
+                        <input type="text" class="form-control form-control-sm" name="company_query" value="{{ company_query }}" placeholder="Search company...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary">Location Type</label>
+                        <select class="form-select form-select-sm" name="location_type">
+                            <option value="">All Locations</option>
+                            <option value="Remote" {% if location_type == 'Remote' %}selected{% endif %}>Remote</option>
+                            <option value="Hybrid" {% if location_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                            <option value="Onsite" {% if location_type == 'Onsite' %}selected{% endif %}>Onsite</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">Employment Type</label>
+                        <select class="form-select form-select-sm" name="employment_type">
+                            <option value="">All Types</option>
+                            <option value="Full-time" {% if employment_type == 'Full-time' %}selected{% endif %}>Full-time</option>
+                            <option value="Contract" {% if employment_type == 'Contract' %}selected{% endif %}>Contract</option>
+                            <option value="Intern" {% if employment_type == 'Intern' %}selected{% endif %}>Intern</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary">Status</label>
+                        <select class="form-select form-select-sm" name="status">
+                            <option value="">All Status</option>
+                            <option value="No" {% if status == 'No' %}selected{% endif %}>No</option>
+                            <option value="Yes" {% if status == 'Yes' %}selected{% endif %}>Yes</option>
+                            <option value="Done" {% if status == 'Done' %}selected{% endif %}>Done</option>
+                            <option value="Error" {% if status == 'Error' %}selected{% endif %}>Error</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-1">
+                        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                        <a href="/" class="btn btn-outline-secondary btn-sm" title="Reset Filters"><i class="fa-solid fa-rotate"></i></a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Job Form Card -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-primary text-white fw-semibold small py-2">
+                <i class="fa-solid fa-plus me-1"></i> Add New Application
+            </div>
+            <div class="card-body">
+                <form action="/add" method="POST" enctype="multipart/form-data" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label small">Company</label>
+                        <input type="text" class="form-control form-control-sm" name="company" placeholder="e.g. Accenture" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Job Title</label>
+                        <input type="text" class="form-control form-control-sm" name="job_title" placeholder="e.g. Senior Platform Engineer" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Link</label>
+                        <input type="url" class="form-control form-control-sm" id="link" name="link" placeholder="https://...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Platform</label>
+                        <input type="text" class="form-control form-control-sm" id="platform" name="platform" placeholder="Auto-detected">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Location</label>
+                        <input type="text" class="form-control form-control-sm" name="location_name" placeholder="e.g. Austin, TX / Remote">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Location Type</label>
+                        <select class="form-select form-select-sm" name="location_type">
+                            <option value="Remote">Remote</option>
+                            <option value="Hybrid">Hybrid</option>
+                            <option value="Onsite">Onsite</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Employment Type</label>
+                        <select class="form-select form-select-sm" name="employment_type">
+                            <option value="Full-time">Full-time</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Intern">Intern</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Status</label>
+                        <select class="form-select form-select-sm" name="status">
+                            <option value="No" selected>No</option>
+                            <option value="Yes">Yes</option>
+                            <option value="Done">Done</option>
+                            <option value="Error">Error</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Linked Master Resume</label>
+                        <select class="form-select form-select-sm" name="linked_resume">
+                            <option value="">-- None --</option>
+                            {% for res in master_resumes %}
+                                <option value="{{ res }}">{{ res }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Screenshot</label>
+                        <input type="file" class="form-control form-control-sm" name="screenshot">
+                    </div>
+                    <div class="col-md-12 text-end">
+                        <button type="submit" class="btn btn-success btn-sm px-4"><i class="fa-solid fa-floppy-disk me-1"></i> Save Application</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Application List Table -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white fw-semibold small d-flex justify-content-between align-items-center py-2">
+                <span><i class="fa-solid fa-list me-1"></i> Application Records</span>
+                <span class="badge bg-secondary">{{ total_jobs }} Total Found</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Company</th>
+                                <th>Job Title</th>
+                                <th>Location</th>
+                                <th>Link</th>
+                                <th>Platform</th>
+                                <th>Term</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Resume</th>
+                                <th>Preview</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if jobs %}
+                                {% for job in jobs %}
+                                <tr>
+                                    <td class="fw-semibold text-info">{{ job.company }}</td>
+                                    <td>{{ job.job_title }}</td>
+                                    <td>
+                                        <div>{{ job.location_name or 'N/A' }}</div>
+                                        <span class="badge bg-secondary text-light mt-1">{{ job.location_type }}</span>
+                                    </td>
+                                    <td>
+                                        {% if job.link and job.link != '#' %}
+                                            <a href="{{ job.link }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-1"><i class="fa-solid fa-external-link-alt"></i></a>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ job.platform }}</td>
+                                    <td>{{ job.employment_type }}</td>
+                                    <td>
+                                        <form action="/update/{{ job.company }}/{{ job.job_folder }}" method="POST" class="d-flex align-items-center gap-1">
+                                            <select class="form-select form-select-sm py-0" name="status" style="width: 85px;">
+                                                <option value="No" {% if job.status == 'No' %}selected{% endif %}>No</option>
+                                                <option value="Yes" {% if job.status == 'Yes' %}selected{% endif %}>Yes</option>
+                                                <option value="Done" {% if job.status == 'Done' %}selected{% endif %}>Done</option>
+                                                <option value="Error" {% if job.status == 'Error' %}selected{% endif %}>Error</option>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-1" title="Save Status">
+                                                <i class="fa-solid fa-check"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td class="text-secondary">{{ job.date }}</td>
+                                    <td>
+                                        {% if job.resume_filename %}
+                                            <a href="/download/master/{{ job.resume_filename }}" class="text-decoration-none text-info" title="{{ job.resume_filename }}"><i class="fa-solid fa-file-lines"></i> Link</a>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if job.screenshot_filename %}
+                                            <a href="/preview/{{ job.company|replace(' ', '_') }}/{{ job.job_folder }}/{{ job.screenshot_filename }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-1"><i class="fa-solid fa-image"></i></a>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="10" class="text-center py-4 text-secondary">No matching job records found.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pagination Footer -->
+            {% if total_pages > 1 %}
+            <div class="card-footer bg-transparent border-top border-secondary d-flex justify-content-between align-items-center py-2">
+                <span class="text-secondary small">Page {{ page }} of {{ total_pages }}</span>
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                            <a class="page-link bg-transparent border-secondary text-secondary" href="/?page={{ page - 1 }}">Prev</a>
+                        </li>
+                        {% for p in range(1, total_pages + 1) %}
+                            <li class="page-item {% if p == page %}active{% endif %}">
+                                <a class="page-link {% if p != page %}bg-transparent border-secondary text-secondary{% endif %}" href="/?page={{ p }}">{{ p }}</a>
+                            </li>
+                        {% endfor %}
+                        <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                            <a class="page-link bg-transparent border-secondary text-secondary" href="/?page={{ page + 1 }}">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Master Resumes Modal -->
+    <div class="modal fade" id="resumeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title fs-6 text-white"><i class="fa-solid fa-file-pdf text-info me-2"></i> Manage Master Resumes</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form action="/upload_resume" method="POST" enctype="multipart/form-data" class="mb-4">
+                        <label class="form-label small text-secondary">Upload New Master Resume Version</label>
+                        <div class="input-group input-group-sm">
+                            <input type="file" class="form-control" name="master_resume" required>
+                            <button class="btn btn-outline-info" type="submit">Upload</button>
+                        </div>
+                    </form>
+                    <h6 class="small fw-bold text-secondary mb-2">Available Master Files:</h6>
+                    <ul class="list-group list-group-flush bg-transparent">
+                        {% if master_resumes %}
+                            {% for res in master_resumes %}
+                                <li class="list-group-item bg-transparent text-light d-flex justify-content-between align-items-center py-2 border-secondary">
+                                    <span class="small"><i class="fa-solid fa-file-lines me-2 text-info"></i> {{ res }}</span>
+                                    <a href="/download/master/{{ res }}" class="btn btn-sm btn-outline-secondary py-0 px-2"><i class="fa-solid fa-download"></i></a>
+                                </li>
+                            {% endfor %}
+                        {% else %}
+                            <li class="list-group-item bg-transparent text-secondary small text-center py-3">No master resumes uploaded yet.</li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('link').addEventListener('input', function(e) {
+            const url = e.target.value.toLowerCase();
+            const platformInput = document.getElementById('platform');
+            
+            if (url.includes('linkedin.com')) {
+                platformInput.value = 'LinkedIn';
+            } else if (url.includes('indeed.com')) {
+                platformInput.value = 'Indeed';
+            } else if (url.includes('greenhouse.io')) {
+                platformInput.value = 'Greenhouse';
+            } else if (url.includes('lever.co')) {
+                platformInput.value = 'Lever';
+            } else if (url.includes('workday') || url.includes('myworkdayjobs.com')) {
+                platformInput.value = 'Workday';
+            } else if (url.includes('ziprecruiter.com')) {
+                platformInput.value = 'ZipRecruiter';
+            } else if (url.includes('dice.com')) {
+                platformInput.value = 'Dice';
+            } else if (url.startsWith('http')) {
+                try {
+                    const hostname = new URL(e.target.value).hostname.replace('www.', '');
+                    const name = hostname.split('.')[0];
+                    platformInput.value = name.charAt(0).toUpperCase() + name.slice(1);
+                } catch (err) {
+                    // Ignore partial URLs while typing
+                }
+            }
+        });
+    </script>
+</body>
+</html>
